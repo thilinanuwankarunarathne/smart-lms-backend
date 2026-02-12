@@ -1,6 +1,7 @@
 import express from 'express';
-import { loginAdmin, addVideo, updateVideo, deleteVideo,getVideos,getStudents } from '../controllers/adminController.js';
+import { loginAdmin, addVideo, updateVideo, deleteVideo,getVideos,getStudents,getVideoById,getStudentReport } from '../controllers/adminController.js';
 import { verifyAdmin } from '../middleware/authMiddleware.js';
+import { logout } from '../controllers/authController.js';
 
 const router = express.Router();
 
@@ -12,5 +13,8 @@ router.put('/videos/:id', verifyAdmin, updateVideo);
 router.delete('/videos/:id', verifyAdmin, deleteVideo);
 
 router.get('/students', verifyAdmin, getStudents);
+router.get('/videos/:id', getVideoById);
+router.get('/student-report/:studentId',getStudentReport);
+router.post('/logout', logout);
 
 export default router;
