@@ -127,21 +127,6 @@ export const getStudents = async (req, res) => {
     res.status(500).json({ error: "Failed to fetch students." });
   }
 };
-async function listModels() {
-    console.log("🔍 Testing Gemini API Connection...",genAI);
-  try {
-
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-    const result = await model.generateContent("Say hello");
-    console.log("✅ Connection Successful! Response:", result.response.text());
-  } catch (error) {
-    console.error("❌ Connection Failed.");
-    console.error("Status:", error.status);
-    console.error("Message:", error.message);
-  }
-}
-
-listModels();
 export const getStudentReport = async (req, res) => {
   const { studentId } = req.params;
 
@@ -204,17 +189,27 @@ const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 
 export const deleteStudent = async (req, res) => {
   const { id } = req.params;
+  const connection = await pool.getConnection(); // Get a connection for a transaction
 
   try {
-    const [result] = await pool.query('DELETE FROM students WHERE id = ?', [id]);
+    await connection.beginTransaction();
+
+    await connection.query('DELETE FROM student_responses WHERE student_id = ?', [id]);
+
+    const [result] = await connection.query('DELETE FROM students WHERE id = ?', [id]);
+
+    await connection.commit();
 
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: "Student not found." });
     }
 
-    res.status(200).json({ message: "Student deleted successfully." });
+    res.status(200).json({ message: "Student and all related data deleted." });
   } catch (error) {
+    await connection.rollback();
     console.error("Database error during deletion:", error);
-    res.status(500).json({ error: "Failed to delete student." });
+    res.status(500).json({ error: "Failed to delete student records." });
+  } finally {
+    connection.release();
   }
 };
