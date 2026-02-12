@@ -201,3 +201,20 @@ const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
     res.status(500).json({ error: "Failed to generate AI report" });
   }
 };
+
+export const deleteStudent = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [result] = await pool.query('DELETE FROM students WHERE id = ?', [id]);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: "Student not found." });
+    }
+
+    res.status(200).json({ message: "Student deleted successfully." });
+  } catch (error) {
+    console.error("Database error during deletion:", error);
+    res.status(500).json({ error: "Failed to delete student." });
+  }
+};

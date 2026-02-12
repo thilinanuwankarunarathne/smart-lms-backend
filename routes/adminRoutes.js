@@ -1,5 +1,5 @@
 import express from 'express';
-import { loginAdmin, addVideo, updateVideo, deleteVideo,getVideos,getStudents,getVideoById,getStudentReport } from '../controllers/adminController.js';
+import { loginAdmin, addVideo, updateVideo, deleteVideo,getVideos,getStudents,getVideoById,getStudentReport,deleteStudent } from '../controllers/adminController.js';
 import { verifyAdmin } from '../middleware/authMiddleware.js';
 import { logout } from '../controllers/authController.js';
 
@@ -16,5 +16,6 @@ router.get('/students', verifyAdmin, getStudents);
 router.get('/videos/:id', getVideoById);
 router.get('/student-report/:studentId',getStudentReport);
 router.post('/logout', logout);
+router.delete('/students/:id', deleteStudent)
 
 export default router;

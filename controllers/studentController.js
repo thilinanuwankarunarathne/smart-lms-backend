@@ -66,3 +66,4 @@ export const loginStudent = async (req, res) => {
     res.status(500).json({ error: "Server error during login" });
   }
 };
+
