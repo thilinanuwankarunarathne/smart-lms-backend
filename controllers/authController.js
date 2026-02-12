@@ -1,6 +1,5 @@
 export const logout = async (req, res) => {
   try {
-    // If you use cookies for tokens, clear the cookie
     res.clearCookie('adminToken', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

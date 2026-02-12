@@ -7,7 +7,6 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 export const loginAdmin = (req, res) => {
   const { username, password } = req.body;
   
-  // Hardcoded admin credentials for simplicity
   if (username === "admin" && password === "admin123") {
     // Generate a token that expires in 2 hours
     const token = jwt.sign({ username, role: "admin" }, process.env.JWT_SECRET, { expiresIn: '2h' });
@@ -34,21 +33,17 @@ export const addVideo = async (req, res) => {
   }
 };
 
-// src/controllers/adminController.js
 
 export const getVideoById = async (req, res) => {
   const { id } = req.params;
 
   try {
-    // Query the database for the specific ID
     const [rows] = await pool.query('SELECT * FROM videos WHERE id = ?', [id]);
 
-    // Check if a video was actually found
     if (rows.length === 0) {
       return res.status(404).json({ message: "Lesson not found" });
     }
 
-    // Return the first (and only) result
     res.json(rows[0]);
   } catch (error) {
     console.error("Error fetching video:", error);
@@ -67,20 +62,37 @@ export const updateVideo = (req, res) => {
   res.json({ message: "Video updated successfully", video: db.videos[videoIndex] });
 };
 
-export const deleteVideo = (req, res) => {
+export const deleteVideo = async (req, res) => {
   const { id } = req.params;
-  const initialLength = db.videos.length;
-  
-  db.videos = db.videos.filter(v => v.id !== parseInt(id));
 
-  if (db.videos.length === initialLength) return res.status(404).json({ message: "Video not found" });
-  res.json({ message: "Video deleted successfully" });
+  try {
+    const [video] = await pool.query("SELECT id FROM videos WHERE id = ?", [id]);
+    
+    if (video.length === 0) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "Lesson not found." 
+      });
+    }
+
+    await pool.query("DELETE FROM videos WHERE id = ?", [id]);
+
+    res.status(200).json({ 
+      success: true, 
+      message: "Lesson deleted successfully from the system." 
+    });
+  } catch (error) {
+    console.error("Delete Error:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: "Internal server error while deleting lesson." 
+    });
+  }
 };
 
-// Add this inside controllers/adminController.js
+
 export const getVideos = async (req, res) => {
   try {
-    // Fetches all videos, newest first
     const [videos] = await pool.query('SELECT * FROM videos ORDER BY id DESC');
     res.status(200).json(videos);
   } catch (error) {
@@ -89,26 +101,21 @@ export const getVideos = async (req, res) => {
   }
 };
 
-// Add this inside controllers/adminController.js
 export const getStudents = async (req, res) => {
   try {
-    // 1. Get page and limit from query params (defaults: page 1, limit 10)
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const offset = (page - 1) * limit;
 
-    // 2. Get total count for the frontend to calculate total pages
     const [countResult] = await pool.query('SELECT COUNT(*) as total FROM students');
     const totalStudents = countResult[0].total;
     const totalPages = Math.ceil(totalStudents / limit);
 
-    // 3. Fetch only the required slice of data
     const [students] = await pool.query(
       'SELECT * FROM students ORDER BY id DESC LIMIT ? OFFSET ?',
       [limit, offset]
     );
 
-    // 4. Return both the data and the pagination metadata
     res.status(200).json({
       students,
       totalPages,
@@ -123,8 +130,7 @@ export const getStudents = async (req, res) => {
 async function listModels() {
     console.log("🔍 Testing Gemini API Connection...",genAI);
   try {
-    // This calls the ListModels method mentioned in your error message
-  // Try this specific version string
+
 const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
     const result = await model.generateContent("Say hello");
     console.log("✅ Connection Successful! Response:", result.response.text());
@@ -140,7 +146,6 @@ export const getStudentReport = async (req, res) => {
   const { studentId } = req.params;
 
   try {
-    // 1. Fetch all answers for this student, including question text and type
     const [responses] = await pool.query(`
       SELECT q.category, q.question_text, sr.student_answer, sr.is_correct
       FROM student_responses sr
@@ -151,12 +156,10 @@ export const getStudentReport = async (req, res) => {
       return res.status(404).json({ message: "No data found for this student." });
     }
 
-    // 2. Format data for Gemini
     const reportContext = responses.map(r => 
       `Category: ${r.category} | Q: ${r.question_text} | Answer: ${r.student_answer} | Result: ${r.is_correct ? 'Correct' : 'Incorrect'}`
     ).join('\n');
 
-    // 3. Prompt Gemini
 const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 
     const prompt = `
@@ -183,7 +186,6 @@ const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
         "ai_suggestion": "One final powerful executive summary insight"
       }`;
 
-      console.log("🤖 Sending prompt to Gemini:", prompt); // DEBUG LOG
 
     const result = await model.generateContent(prompt);
     let reportText = result.response.text();
