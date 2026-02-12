@@ -92,9 +92,29 @@ export const getVideos = async (req, res) => {
 // Add this inside controllers/adminController.js
 export const getStudents = async (req, res) => {
   try {
-    // Fetches all students, newest first
-    const [students] = await pool.query('SELECT * FROM students ORDER BY id DESC');
-    res.status(200).json(students);
+    // 1. Get page and limit from query params (defaults: page 1, limit 10)
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
+
+    // 2. Get total count for the frontend to calculate total pages
+    const [countResult] = await pool.query('SELECT COUNT(*) as total FROM students');
+    const totalStudents = countResult[0].total;
+    const totalPages = Math.ceil(totalStudents / limit);
+
+    // 3. Fetch only the required slice of data
+    const [students] = await pool.query(
+      'SELECT * FROM students ORDER BY id DESC LIMIT ? OFFSET ?',
+      [limit, offset]
+    );
+
+    // 4. Return both the data and the pagination metadata
+    res.status(200).json({
+      students,
+      totalPages,
+      currentPage: page,
+      totalStudents
+    });
   } catch (error) {
     console.error("Database error:", error);
     res.status(500).json({ error: "Failed to fetch students." });
