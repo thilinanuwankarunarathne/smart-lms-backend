@@ -148,7 +148,7 @@ export const getStudentReport = async (req, res) => {
 const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 
     const prompt = `
-      You are an expert Educational Psychologist and Language Learning Consultant. 
+      You are an expert Educational Psychologist and  Learning style Consultant. 
       Analyze the following student assessment data for a cybersecurity course, which includes their answers to various questions categorized as Visual, Auditory, or Kinesthetic.:
       
       ${reportContext}
